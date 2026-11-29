@@ -26,24 +26,62 @@
 The project is intentionally **core/UI separated**: the `core/` package never imports PySide6, so the data layer can later be migrated to Rust/PyO3 without touching the UI.
 
 ---
+
+## 🚀 Quick Start
+
+### Install
+
+```bash
+# Clone the repo
+git clone https://github.com/liammcdade/OmniPitch.git
+cd OmniPitch
+
+# Create a virtual environment (recommended)
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate  # macOS / Linux
+
+# Install dependencies
+pip install -e .
+```
+
+### Run the app
+
+```bash
+# Option 1: via the repo-root entry point
+python main.py
+
+# Option 2: via the registered console script (after `pip install -e .`)
+omnipitch
+```
+
+Both launch the **HomeScreen**, where you can choose *View CSV Data* or *Generate Charts*.
+
+### Try it with the included sample data
+
+A sample match CSV is included at `data/sample_matches.csv` (8 Premier League-style matches with columns `HomeTeam`, `AwayTeam`, `FTHG`, `FTAG`). Open it from the app and then generate charts — everything should work out of the box, no extra files needed.
+
+---
 ## 🗂️ Folder Structure — What Every Folder Does
 
 ```
 OmniPitch/
 ├── main.py                # Application entry point (runs ui.app.run())
 ├── pyproject.toml         # Project metadata + build config (setuptools)
-├── requirements.txt       # Runtime dependencies (polars, PySide6, duckdb)
+├── requirements.txt       # Runtime dependencies (polars, PySide6)
 ├── test_chart.py          # Standalone CSV/polars smoke-test script
 ├── README.md              # This file
 ├── .gitignore             # Git ignore rules
 ├── .gitattributes         # Git attributes
+├── data/                  # ─── SAMPLE DATA ───
+│   └── sample_matches.csv # 8 sample matches to test with immediately
 ├── core/                  # ─── DATA / LOGIC LAYER (no Qt imports) ───
 │   ├── __init__.py        # Package marker (core data-processing module)
 │   ├── models.py          # DatasetSummary dataclass (immutable dataset description)
 │   ├── ingestion.py       # summarize_csv() — lazy CSV scan → DatasetSummary
 │   └── roles.py           # build_long_table() + aggregate() — chart data prep
 ├── ui/                    # ─── DESKTOP UI LAYER (PySide6) ───
-│   ├── __init__.py        # Package marker + an older standalone MainWindow
+│   ├── __init__.py        # Package marker
 │   ├── app.py             # run() — launches the home screen
 │   ├── homescreen.py      # Welcome window: View CSV Data / Generate Charts
 │   ├── main_window.py     # CSV table viewer + bar-chart generator
@@ -51,7 +89,7 @@ OmniPitch/
 │   ├── dialogs/           #   Modal dialogs
 │   │   ├── __init__.py
 │   │   ├── axis_select_dialog.py   # Pick X/Y axes, aggregation, side labels
-│   │   └── graph_type_dialog.py    # Pick graph type (Bar/Pie/Line/Scatter)
+│   │   └── graph_type_dialog.py    # Pick graph type (Bar Chart)
 │   ├── graphs/            #   Matplotlib chart generators
 │   │   ├── GraphHome.py          # Re-exports graph_bar + graph_pie
 │   │   ├── graph_bar.py          # Season totals, top-goals, column detection
@@ -74,6 +112,7 @@ OmniPitch/
 | **`ui/dialogs/`** | Modal dialogs: axis selection (X/Y columns, aggregation function, home/away side labels) and graph-type selection. |
 | **`ui/graphs/`** | Matplotlib figure builders: bar charts (season totals, top goals, generic X-by-Y) and pie charts (goal distribution, season goal share). Includes shared column auto-detection. |
 | **`ui/widgets/`** | Reusable Qt widgets: `ChartGridWindow` displays many matplotlib figures in a responsive, scrollable grid. |
+| **`data/`** | Sample CSV files for immediate testing (`data/sample_matches.csv`). |
 ## ✅ What Works
 
 | Area | Status | Details |
@@ -87,6 +126,8 @@ OmniPitch/
 | **Chart grid** | ✅ | `ChartGridWindow` renders multiple matplotlib figures in a responsive, scrollable grid that resizes with the window. |
 | **Tests** | ✅ | pytest suite covers ingestion summary and the roles/aggregation logic (including the ManCity/Arsenal/Liverpool home-away example). |
 | **Core/UI separation** | ✅ | `core` has zero PySide6 imports (enforced by a guardrail test). |
+| **Single entry point** | ✅ | `python main.py` / `omnipitch` console script → `ui.app:run()` → `HomeScreen`. |
+| **CI** | ✅ | GitHub Actions runs `pytest` on every push/PR to `main`. |
 
 ### Example CSV format the app expects
 
@@ -107,25 +148,25 @@ The detector also recognizes `HG`/`AG`, `home_goals`/`away_goals`, `ft_home`/`ft
 ## ⚠️ What Needs Improvement
 
 ### High priority
-1. **Package naming (`__init__.py` vs `init.py`)** — The package markers are named `init.py` (`core/init.py`, `ui/init.py`, `ui/dialogs/init.py`) instead of `__init__.py`. Python won't treat these as proper packages, which breaks relative imports (e.g. `from .models import ...` in `core/ingestion.py`) in many install contexts. Rename them to `__init__.py`.
-2. **Confusing / duplicate entry points** — There are several "main" files (`main.py`, `ui/app.py`, `ui/main_window.py:main`, `ui/init.py:main`) and two different `MainWindow` classes. Consolidate into a single clear entry point.
-3. **Project metadata mismatch** — `pyproject.toml` registers the project as `omnich-pitch` with console script `omnich-pitch = "ui.main_window:main"`, but `main.py` calls `ui.app:run`. Fix the name/entry point to match reality.
-4. **`graph_type_dialog` offers unimplemented types** — It lists Pie Chart, Line Chart, Scatter Chart, but only **Bar Chart** is actually wired up in `main_window`. Either implement the others or remove them from the list.
-5. **Unused dependency** — `duckdb` is listed in `pyproject.toml`/`requirements.txt` but never imported anywhere. Remove it or use it.
+1. ✅ **Package naming (`__init__.py` vs `init.py`)** — **RESOLVED.** All package markers are now `__init__.py` (`core/`, `ui/`, `ui/dialogs/`, `ui/widgets/`). Python treats them as proper packages and relative imports (e.g. `from .models import ...` in `core/ingestion.py`) work in install contexts.
+2. ✅ **Confusing / duplicate entry points** — **RESOLVED.** There is now a single clear entry point: `python main.py` (or the `omnipitch` console script) → `ui.app:run()` → `HomeScreen`. `main_window.py:main()` remains available as a standalone launcher but is no longer the registered console-script entry point.
+3. ✅ **Project metadata mismatch** — **RESOLVED.** `pyproject.toml` now uses `name = "omnipitch"` and console script `omnipitch = "ui.app:run"`, matching `main.py` which calls `ui.app:run`.
+4. ✅ **`graph_type_dialog` offers unimplemented types** — **RESOLVED.** The dialog now lists only "Bar Chart" (the only chart type actually wired up). No more dangling Pie/Line/Scatter options.
+5. ✅ **Unused dependency** — **RESOLVED.** `duckdb` has been removed from `pyproject.toml` and `requirements.txt` since nothing imports it.
 
 ### Medium priority
-6. **Fake loading progress bar** — `main_window.py` shows a progress bar that counts Python files in the project folder (`**/*.py`) and calls it "files loaded." This is misleading; remove or replace with real loading state.
-7. **Inconsistent matplotlib backends** — Mix of `QtAgg` (for embedding) and `Agg` (for file output) across modules; can cause backend conflicts. Standardize on one backend per use case.
-8. **`_on_generate_chart` is never wired** — `main_window.py` has a rich chart-generation method (`_on_generate_chart`) but the "Bar Chart" button is connected to `_on_chart_clicked` instead. Connect the right handler.
-9. **Window title inconsistency** — The app flips between "OmniPitch" and "OpenPitch" in different windows. Pick one brand.
-10. **No example data** — No sample CSV is included, so new users have nothing to test with immediately.
+6. ✅ **Fake loading progress bar** — **RESOLVED.** The misleading "files loaded" progress bar (which counted `**/*.py` files) was removed. CSV load now reports the real row/column count.
+7. ✅ **Inconsistent matplotlib backends** — **RESOLVED.** Backend is standardized on `QtAgg` for embedding in PySide6 windows (`main_window.py`, `chart_grid.py` with `matplotlib.use("QtAgg")`). File output uses `fig.savefig()`, which is backend-agnostic.
+8. ✅ **`_on_generate_chart` is never wired** — **RESOLVED.** The "Bar Chart" button in `main_window.py` is now connected to `_on_generate_chart` (the rich chart-generation method).
+9. ✅ **Window title inconsistency** — **RESOLVED.** All windows use the "OmniPitch" brand (`OmniPitch`, `OmniPitch - Goal Charts`, `OmniPitch - Charts`, `OmniPitch - Sports Data Analysis`). No more "OpenPitch".
+10. ✅ **No example data** — **RESOLVED.** `data/sample_matches.csv` (8 matches) is included so new users can test immediately.
 
 ### Low priority / nice-to-have
-11. **Packaging** — Comments reference a `src/omnipitch/` layout but the code lives at the repo root. Either move to a `src` layout or update the comments and `pyproject` package discovery.
-12. **CI/CD** — No GitHub Actions workflow for running pytest on push/PR.
-13. **Persistence / database** — Currently CSV-only in memory. DuckDB is already a dependency; consider caching/querying larger datasets via DuckDB.
-14. **Error handling** — Mostly `QMessageBox` pop-ups; consider logging + graceful degradation.
-15. **Documentation** — No docstrings on many UI methods; add usage examples.
+11. ⚠️ **Packaging layout** — Code lives at the repo root (not a `src/` layout). `main.py`'s outdated `src/omnipitch/__main__.py` comment has been corrected, and `pyproject.toml` uses setuptools auto-discovery at the root. Optionally move to `src/omnipitch/` later.
+12. ✅ **CI/CD** — **RESOLVED.** `.github/workflows/ci.yml` runs `pytest tests/` on push/PR to `main` (Python 3.12 on Ubuntu).
+13. ❌ **Persistence / database** — Currently CSV-only in memory. Future work: cache/query larger datasets via DuckDB or SQLite.
+14. ❌ **Error handling** — Mostly `QMessageBox` pop-ups. Future work: add logging + graceful degradation.
+15. ❌ **Documentation** — No docstrings on many UI methods. Future work: add docstrings and usage examples.
 
 ## 🧪 Running the Tests
 
@@ -141,30 +182,33 @@ The test suite verifies:
 - `aggregate` computes correct sums per team (ManCity 4, Arsenal 4, Liverpool 2).
 - All five aggregations (`sum`, `count`, `mean`, `min`, `max`) are supported.
 
+CI runs the same suite on every push/PR via GitHub Actions (`.github/workflows/ci.yml`).
+
 ---
 
-## 📊 Project Score: 640 / 1000
+## 📊 Project Score: 750 / 1000
 
 | Category | Score /200 | Notes |
 |----------|-----------|-------|
-| **Functionality** | 150/200 | CSV load, table view, bar + pie charts, column detection, home/away mixing all work. Held back by duplicate entry points, unimplemented dialog options, and a never-wired chart handler. |
-| **Code quality** | 110/200 | Clean separation of core/UI, typed functions, dataclasses, and tests are good. Held back by `init.py` vs `__init__.py`, fake progress bar, unused dependencies, and inconsistent backends/titles. |
-| **Architecture** | 130/200 | Strong core/UI separation with a guardrail test; modular graph/dialog/widget structure. Held back by package naming and scattered entry points. |
-| **Testing** | 110/200 | pytest suite covers the most important logic, including the tricky home/away join. No UI tests and no CI integration. |
-| **Documentation / UX** | 140/200 | Clear purpose, usable UI, helpful auto-detection + manual fallback. Held back by no example data, no docs, and confusing naming (Omni vs OpenPitch). |
-| **Total** | **640 / 1000** | |
+| **Functionality** | 170/200 | CSV load, table view, bar + pie charts, column detection, home/away mixing all work. Entry points consolidated, dialog cleaned up, chart handler wired. |
+| **Code quality** | 150/200 | Clean core/UI separation, typed functions, dataclasses, and tests. `__init__.py` fixed, fake progress bar and unused dependency removed, backends and titles standardized. |
+| **Architecture** | 150/200 | Strong core/UI separation with guardrail test; modular graph/dialog/widget structure; single clear entry point. |
+| **Testing** | 130/200 | pytest suite covers ingestion + aggregation logic; CI integration added. No UI tests yet. |
+| **Documentation / UX** | 150/200 | Clear purpose, usable UI, example data included, consistent "OmniPitch" branding. Still light on docstrings/usage examples. |
+| **Total** | **750 / 1000** | |
 
-**Verdict:** A solid, functional MVP with a well-thought-out data layer and good charting. With the package naming, entry-point consolidation, and dialog cleanup fixed, this could easily reach 800+.
+**Verdict:** A solid, functional MVP. Remaining work is polish: DuckDB/SQLite persistence, logging, and UI docstrings could push this toward 850+.
 
 ---
 
 ## 🤝 Contributing
 
 1. Fork the repo and create a feature branch.
-2. Rename `init.py` → `__init__.py` in all package directories.
-3. Add tests for any new chart type or aggregation.
-4. Run `pytest tests/` before opening a PR.
-5. Open a pull request describing the change.
+2. Make your changes; add tests for any new chart type or aggregation.
+3. Run `pytest tests/` before opening a PR.
+4. Open a pull request describing the change.
+
+**Note:** Package markers are already `__init__.py` and there is a single entry point (`main.py` / `omnipitch` console script), so you don't need to rename `init.py` or consolidate entry points for new contributions.
 
 ---
 
