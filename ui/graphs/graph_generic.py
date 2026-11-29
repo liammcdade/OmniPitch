@@ -18,7 +18,7 @@ def plot_bar(
     Returns a Matplotlib Figure. The caller (UI layer) is responsible for
     showing/closing it with the Qt backend active.
     """
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(8, 5), constrained_layout=True)
 
     x_str = [str(v) for v in x_values]
     y_num = [float(v if v is not None else 0) for v in y_values]
@@ -44,5 +44,4 @@ def plot_bar(
     if y_num:
         ax.set_ylim(0, max(y_num) * 1.25)
 
-    fig.tight_layout()
     return fig

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -23,6 +24,83 @@ from matplotlib.figure import Figure
 
 
 Chart = Tuple[str, Figure]  # (title, figure)
+
+
+def make_responsive(
+    canvas: FigureCanvas,
+    base_font: float = 11.0,
+    ref_size: tuple = (800, 600),
+) -> None:
+    """Make an embedded matplotlib figure rescale with its Qt widget.
+
+    The figure is resized to fill the canvas (in inches at the figure dpi) and
+    every text artist is scaled by ``canvas_size / ref_size`` with a minimum
+    font size, so the chart stays readable as the window grows or shrinks.
+    ``constrained_layout`` is enabled so titles, axis labels and legends never
+    overlap the axes.
+    """
+    fig = canvas.figure
+    try:
+        fig.set_constrained_layout(True)
+    except Exception:
+        pass
+
+    ref_w, ref_h = ref_size
+    lock = False
+
+    def apply() -> None:
+        nonlocal lock
+        if lock:
+            return
+        lock = True
+        try:
+            w = max(canvas.width(), 1)
+            h = max(canvas.height(), 1)
+        except RuntimeError:
+            lock = False
+            return
+
+        scale = min(w / ref_w, h / ref_h)
+        size = max(7.0, base_font * scale)
+
+        # Resize the figure to match the canvas pixels so text stays crisp.
+        try:
+            dpi = max(fig.dpi, 1)
+            fig.set_size_inches(w / dpi, h / dpi, forward=True)
+        except Exception:
+            pass
+
+        for ax in fig.axes:
+            artists = [ax.title, ax.xaxis.label, ax.yaxis.label]
+            artists.extend(ax.get_xticklabels())
+            artists.extend(ax.get_yticklabels())
+            artists.extend(ax.texts)
+            for artist in artists:
+                try:
+                    artist.set_fontsize(size)
+                except Exception:
+                    pass
+        try:
+            fig.canvas.draw_idle()
+        except RuntimeError:
+            pass
+        lock = False
+
+    apply()
+    try:
+        canvas.mpl_connect("resize_event", lambda _e: apply())
+    except Exception:
+        pass
+
+    _orig_resize = canvas.resizeEvent
+
+    def _qt_resize(event):
+        try:
+            _orig_resize(event)
+        finally:
+            apply()
+
+    canvas.resizeEvent = _qt_resize
 
 
 class ChartGridWindow(QWidget):
@@ -47,6 +125,7 @@ class ChartGridWindow(QWidget):
         scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
 
         container = QWidget()
+        container.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         container.setStyleSheet("QWidget { background: #fafafa; }")
         grid = QGridLayout(container)
         grid.setSpacing(16)
@@ -65,6 +144,7 @@ class ChartGridWindow(QWidget):
             col = i % cols
 
             card = QWidget()
+            card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
             card.setStyleSheet(
                 "QWidget { background: white; border: 1px solid #ddd; "
                 "border-radius: 8px; }"
@@ -83,7 +163,10 @@ class ChartGridWindow(QWidget):
 
             canvas = FigureCanvas(fig)
             canvas.setMinimumSize(400, 300)
-            card_layout.addWidget(canvas)
+            canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            canvas.updateGeometry()
+            make_responsive(canvas)
+            card_layout.addWidget(canvas, stretch=1)
 
             grid.addWidget(card, row, col)
 

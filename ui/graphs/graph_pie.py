@@ -125,6 +125,7 @@ def plot_goal_distribution_pie(
         2,
         figsize=(12, 6),
         subplot_kw=dict(aspect="equal"),
+        constrained_layout=True,
     )
 
     wedges1, texts1, autotexts1 = ax1.pie(
@@ -208,7 +209,7 @@ def plot_season_summary_pie(
     sizes = [total_home, total_away]
     colors = ["#3498db", "#e74c3c"]
 
-    fig, ax = plt.subplots(figsize=(6, 6))
+    fig, ax = plt.subplots(figsize=(6, 6), constrained_layout=True)
 
     wedges, texts, autotexts = ax.pie(
         sizes,

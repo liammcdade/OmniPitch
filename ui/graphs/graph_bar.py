@@ -9,7 +9,6 @@ from pathlib import Path
 from collections import Counter
 from typing import Any
 
-
 def detect_columns(df: Any, col_map: dict | None = None) -> dict | None:
     """Auto-detect HomeTeam, AwayTeam, Home Goals, Away Goals columns using key terms.
 
@@ -78,7 +77,6 @@ def detect_columns(df: Any, col_map: dict | None = None) -> dict | None:
 
     return detected
 
-
 def plot_season_totals(
     df: Any,
     output_path: str | Path | None = None,
@@ -116,7 +114,7 @@ def plot_season_totals(
     total = total_home + total_away
     n_matches = len(data)
 
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(8, 5), constrained_layout=True)
     bars = ax.bar(
         ["Home", "Away"],
         [total_home, total_away],
@@ -154,7 +152,6 @@ def plot_season_totals(
         plt.close(fig)
 
     return fig
-
 
 def plot_top_goals(
     df: Any,
@@ -204,7 +201,8 @@ def plot_top_goals(
     fig, axes = plt.subplots(
         1,
         3,
-        figsize=(17, 6.5),
+        figsize=(12, 5),
+        constrained_layout=True,
         gridspec_kw={"width_ratios": [0.8, 1.1, 1.1]},
     )
 
@@ -275,8 +273,6 @@ def plot_top_goals(
             fontweight="bold",
         )
     ax.set_ylim(0, max(vals_a) * 1.35 if vals_a else 10)
-
-    plt.tight_layout()
 
     if output_path:
         fig.savefig(output_path, bbox_inches="tight")
