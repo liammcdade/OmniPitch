@@ -6,7 +6,7 @@ import textwrap
 
 
 def test_summarize_csv(tmp_path):
-    from omnipitch.core import summarize_csv
+    from core.ingestion import summarize_csv
 
     p = tmp_path / "sample.csv"
     p.write_text(
@@ -26,6 +26,6 @@ def test_summarize_csv(tmp_path):
 
 def test_core_does_not_import_qt():
     """Guardrail: `core` must never drag PySide6 into the process."""
-    import omnipitch.core  # noqa: F401
+    import core  # noqa: F401
 
     assert "PySide6" not in sys.modules
