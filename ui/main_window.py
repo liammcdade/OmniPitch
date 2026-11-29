@@ -1,9 +1,5 @@
-# src/omnipitch/ui/main_window.py
+# ui/main_window.py
 from __future__ import annotations
-
-import glob as glob_module
-from pathlib import Path
-import os
 
 import polars as pl
 
@@ -11,13 +7,12 @@ import matplotlib
 matplotlib.use("QtAgg")
 import matplotlib.pyplot as plt
 
-from PySide6.QtCore import QAbstractTableModel, QTimer, Qt
+from PySide6.QtCore import QAbstractTableModel, Qt
 from PySide6.QtWidgets import (
     QFileDialog,
     QLabel,
     QMainWindow,
     QPushButton,
-    QProgressBar,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -80,28 +75,6 @@ class MainWindow(QMainWindow):
 
         self.showMaximized()
 
-        self._files = glob_module.glob(os.path.join(Path(__file__).parent.parent, "**", "*.py"), recursive=True)
-        self._total_files = len(self._files)
-        self._loaded_files = 0
-
-        self.loading_label = QLabel("Welcome to OpenPitch")
-        self.loading_label.setAlignment(Qt.AlignCenter)
-        self.loading_label.setStyleSheet(
-            "font-size: 24px; font-weight: bold; color: #2c3e50; margin: 40px;"
-        )
-
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, self._total_files)
-        self.progress_bar.setValue(0)
-        self.progress_bar.setStyleSheet(
-            "QProgressBar { border: 2px solid #bdc3c7; border-radius: 5px; text-align: center; }"
-            "QProgressBar::chunk { background-color: #3498db; width: 10px; }"
-        )
-
-        self.status_label = QLabel(f"0 of {self._total_files} files loaded")
-        self.status_label.setAlignment(Qt.AlignCenter)
-        self.status_label.setStyleSheet("font-size: 14px; color: #555; margin: 10px;")
-
         self.summary_label = QLabel("")
         self.summary_label.setAlignment(Qt.AlignCenter)
         self.summary_label.setStyleSheet("font-size: 14px; color: #555; margin: 10px;")
@@ -110,7 +83,7 @@ class MainWindow(QMainWindow):
         self.open_button.clicked.connect(self._on_open_clicked)
 
         self.chart_button = QPushButton("Bar Chart")
-        self.chart_button.clicked.connect(self._on_chart_clicked)
+        self.chart_button.clicked.connect(self._on_generate_chart)
 
         self.table_view = QTableView()
         self.table_view.setAlternatingRowColors(True)
@@ -119,18 +92,12 @@ class MainWindow(QMainWindow):
 
         central = QWidget(self)
         layout = QVBoxLayout(central)
-        layout.addWidget(self.loading_label, stretch=0)
-        layout.addWidget(self.progress_bar, stretch=0)
-        layout.addWidget(self.status_label, stretch=0)
+        layout.addWidget(self.summary_label, stretch=0)
         layout.addWidget(self.open_button, stretch=0)
         layout.addWidget(self.table_view, stretch=1)
         self.setCentralWidget(central)
 
         self._dataframe = None
-        self._loading_timer = QTimer()
-        self._loading_timer.timeout.connect(self._simulate_loading)
-        self._loading_timer.start(500)
-        self._simulate_loading()
 
     # ---- handlers -------------------------------------------------------
     def _on_open_clicked(self) -> None:
@@ -419,20 +386,6 @@ class MainWindow(QMainWindow):
                 return None
 
         return selected
-
-    # ---- fake loading ---------------------------------------------------
-    def _simulate_loading(self) -> None:
-        if self._loaded_files < self._total_files:
-            self._loaded_files += 1
-            self.progress_bar.setValue(self._loaded_files)
-            self.status_label.setText(
-                f"{self._loaded_files} of {self._total_files} files loaded"
-            )
-        else:
-            self._loading_timer.stop()
-            self.loading_label.setText("Ready")
-            self.progress_bar.setVisible(False)
-            self.status_label.setText("All files loaded")
 
     # ---- rendering ------------------------------------------------------
     def _render_summary(self, df) -> None:

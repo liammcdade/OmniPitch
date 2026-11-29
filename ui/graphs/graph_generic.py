@@ -1,4 +1,4 @@
-# src/omnipitch/ui/graphs/graph_generic.py
+# ui/graphs/graph_generic.py
 from __future__ import annotations
 
 from typing import Sequence

@@ -1,4 +1,4 @@
-# src/omnipitch/ui/dialogs/graph_type_dialog.py
+# ui/dialogs/graph_type_dialog.py
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
@@ -25,9 +25,6 @@ class GraphTypeDialog(QDialog):
 
         self._list = QListWidget()
         self._list.addItem(QListWidgetItem("Bar Chart"))
-        self._list.addItem(QListWidgetItem("Pie Chart"))
-        self._list.addItem(QListWidgetItem("Line Chart"))
-        self._list.addItem(QListWidgetItem("Scatter Chart"))
         self._list.setCurrentRow(0)
         layout.addWidget(self._list)
 

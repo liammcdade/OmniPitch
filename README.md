@@ -6,7 +6,6 @@
 [![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://python.org)
 [![PySide6](https://img.shields.io/badge/gui-PySide6-green.svg)](https://qt.io)
 [![Polars](https://img.shields.io/badge/data-polars-purple.svg)](https://pola.rs)
-[![DuckDB](https://img.shields.io/badge/storage-duckdb-orange.svg)](https://duckdb.org)
 [![Tests: pytest](https://img.shields.io/badge/tests-pytest-red.svg)](https://pytest.org)
 
 ---
@@ -175,4 +174,4 @@ MIT License — see [LICENSE](LICENSE) if added, otherwise default all rights re
 
 ---
 
-*Built with [Polars](https://pola.rs), [PySide6](https://www.qt.io/qt-for-python), [Matplotlib](https://matplotlib.org), and [DuckDB](https://duckdb.org) (declared dependency).*
+*Built with [Polars](https://pola.rs), [PySide6](https://www.qt.io/qt-for-python), and [Matplotlib](https://matplotlib.org).*

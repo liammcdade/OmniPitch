@@ -1,4 +1,4 @@
-# src/omnipitch/ui/charts_window.py
+# ui/charts_window.py
 from __future__ import annotations
 
 import sys

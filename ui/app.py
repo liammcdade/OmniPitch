@@ -1,4 +1,4 @@
-# src/omnipitch/ui/app.py
+# ui/app.py
 from __future__ import annotations
 
 import sys

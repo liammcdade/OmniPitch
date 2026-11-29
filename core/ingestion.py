@@ -1,4 +1,4 @@
-# src/omnipitch/core/ingestion.py
+# core/ingestion.py
 from __future__ import annotations
 
 from pathlib import Path

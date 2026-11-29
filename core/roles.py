@@ -1,4 +1,4 @@
-# src/omnipitch/core/roles.py
+# core/roles.py
 from __future__ import annotations
 
 from typing import Sequence

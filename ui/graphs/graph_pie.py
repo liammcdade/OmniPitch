@@ -1,8 +1,5 @@
-# src/omnipitch/ui/graphs/graph_pie.py
+# ui/graphs/graph_pie.py
 from __future__ import annotations
-
-import matplotlib
-matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 from pathlib import Path
