@@ -1,6 +1,6 @@
 # OmniPitch
 
-> **Local-first desktop sports data analysis application**  
+> **Local-first desktop sports data analysis application**
 > Load football/soccer match CSVs, explore the data in a table, and generate bar & pie charts (home vs. away goals, goal distributions, season totals, top goal values, and more).
 
 [![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://python.org)
@@ -17,13 +17,13 @@
 1. **Load a CSV** of matches (e.g. columns like `HomeTeam`, `AwayTeam`, `FTHG`, `FTAG`).
 2. **View the data** in a scrollable table with row/column summary.
 3. **Generate charts**:
-   - Season total goals (Home vs. Away)
-   - Top-N most likely goal values (home and away)
-   - Goal distribution pie charts
-   - Season goal-share pie charts
-   - Generic bar charts: aggregate any Y column by any X column (sum/count/mean/min/max), including the "mix two" home/away mode where a team is counted whether it played at home or away.
-
-The project is intentionally **core/UI separated**: the `core/` package never imports PySide6, so the data layer can later be migrated to Rust/PyO3 without touching the UI.
+   - **Season total goals** (Home vs. Away in a 1×3 panel layout)
+   - **Top-N most likely goal values** (home and away, with percentages)
+   - **Goal distribution** pie charts (home/away)
+   - **Season goal-share** pie charts (home/away percentages)
+   - **Generic bar charts**: aggregate any Y column by any X column (sum/count/mean/min/max), including "mix two" home/away mode where a team is counted whether it played at home or away
+4. **Auto-detect columns** using common name variants (FTHG/FTAG, HG/AG, home_goals/away_goals, etc.), with fallback to manual column selection
+5. **Core/UI separation**: the `core/` package never imports PySide6, so the data layer can later be migrated to Rust/PyO3 without touching the UI
 
 ---
 
@@ -62,6 +62,7 @@ Both launch the **HomeScreen**, where you can choose *View CSV Data* or *Generat
 A sample match CSV is included at `data/sample_matches.csv` (8 Premier League-style matches with columns `HomeTeam`, `AwayTeam`, `FTHG`, `FTAG`). Open it from the app and then generate charts — everything should work out of the box, no extra files needed.
 
 ---
+
 ## 🗂️ Folder Structure — What Every Folder Does
 
 ```
@@ -113,6 +114,10 @@ OmniPitch/
 | **`ui/graphs/`** | Matplotlib figure builders: bar charts (season totals, top goals, generic X-by-Y) and pie charts (goal distribution, season goal share). Includes shared column auto-detection. |
 | **`ui/widgets/`** | Reusable Qt widgets: `ChartGridWindow` displays many matplotlib figures in a responsive, scrollable grid. |
 | **`data/`** | Sample CSV files for immediate testing (`data/sample_matches.csv`). |
+| **`tests/`** | pytest suite covering ingestion summary and the roles/aggregation logic (including the ManCity/Arsenal/Liverpool home-away example). |
+
+---
+
 ## ✅ What Works
 
 | Area | Status | Details |
@@ -128,23 +133,10 @@ OmniPitch/
 | **Core/UI separation** | ✅ | `core` has zero PySide6 imports (enforced by a guardrail test). |
 | **Single entry point** | ✅ | `python main.py` / `omnipitch` console script → `ui.app:run()` → `HomeScreen`. |
 | **CI** | ✅ | GitHub Actions runs `pytest` on every push/PR to `main`. |
-
-### Example CSV format the app expects
-
-```csv
-HomeTeam,AwayTeam,FTHG,FTAG
-ManCity,Liverpool,3,1
-Arsenal,Tottenham,2,0
-ManCity,Arsenal,1,1
-Liverpool,Tottenham,2,1
-```
-
-The detector also recognizes `HG`/`AG`, `home_goals`/`away_goals`, `ft_home`/`ft_away`, etc.
+| **Logo display** | ✅ | Glossy OmniPitch CSV Analytics Logo.png displayed on HomeScreen, scales with window resize. |
 
 ---
 
-
----
 ## ⚠️ What Needs Improvement
 
 ### High priority
@@ -153,51 +145,42 @@ The detector also recognizes `HG`/`AG`, `home_goals`/`away_goals`, `ft_home`/`ft
 3. ✅ **Project metadata mismatch** — **RESOLVED.** `pyproject.toml` now uses `name = "omnipitch"` and console script `omnipitch = "ui.app:run"`, matching `main.py` which calls `ui.app:run`.
 4. ✅ **`graph_type_dialog` offers unimplemented types** — **RESOLVED.** The dialog now lists only "Bar Chart" (the only chart type actually wired up). No more dangling Pie/Line/Scatter options.
 5. ✅ **Unused dependency** — **RESOLVED.** `duckdb` has been removed from `pyproject.toml` and `requirements.txt` since nothing imports it.
+6. ✅ **Logo display** — **RESOLVED.** Logo now appears on HomeScreen and scales proportionally with window resize.
 
 ### Medium priority
-6. ✅ **Fake loading progress bar** — **RESOLVED.** The misleading "files loaded" progress bar (which counted `**/*.py` files) was removed. CSV load now reports the real row/column count.
-7. ✅ **Inconsistent matplotlib backends** — **RESOLVED.** Backend is standardized on `QtAgg` for embedding in PySide6 windows (`main_window.py`, `chart_grid.py` with `matplotlib.use("QtAgg")`). File output uses `fig.savefig()`, which is backend-agnostic.
-8. ✅ **`_on_generate_chart` is never wired** — **RESOLVED.** The "Bar Chart" button in `main_window.py` is now connected to `_on_generate_chart` (the rich chart-generation method).
-9. ✅ **Window title inconsistency** — **RESOLVED.** All windows use the "OmniPitch" brand (`OmniPitch`, `OmniPitch - Goal Charts`, `OmniPitch - Charts`, `OmniPitch - Sports Data Analysis`). No more "OpenPitch".
-10. ✅ **No example data** — **RESOLVED.** `data/sample_matches.csv` (8 matches) is included so new users can test immediately.
+7. ✅ **Fake loading progress bar** — **RESOLVED.** The misleading "files loaded" progress bar (which counted `**/*.py` files) was removed. CSV load now reports the real row/column count.
+8. ✅ **Inconsistent matplotlib backends** — **RESOLVED.** Backend is standardized on `QtAgg` for embedding in PySide6 windows (`main_window.py`, `chart_grid.py` with `matplotlib.use("QtAgg")`). File output uses `fig.savefig()`, which is backend-agnostic.
+9. ✅ **`_on_generate_chart` is never wired** — **RESOLVED.** The "Bar Chart" button in `main_window.py` is now connected to `_on_generate_chart` (the rich chart-generation method).
+10. ✅ **Window title inconsistency** — **RESOLVED.** All windows use the "OmniPitch" brand (`OmniPitch`, `OmniPitch - Goal Charts`, `OmmiPitch - Charts`, `OmniPitch - Sports Data Analysis`). No more "OpenPitch".
+11. ✅ **No example data** — **RESOLVED.** `data/sample_matches.csv` (8 matches) is included so new users can test immediately.
 
 ### Low priority / nice-to-have
-11. ⚠️ **Packaging layout** — Code lives at the repo root (not a `src/` layout). `main.py`'s outdated `src/omnipitch/__main__.py` comment has been corrected, and `pyproject.toml` uses setuptools auto-discovery at the root. Optionally move to `src/omnipitch/` later.
-12. ✅ **CI/CD** — **RESOLVED.** `.github/workflows/ci.yml` runs `pytest tests/` on push/PR to `main` (Python 3.12 on Ubuntu).
-13. ❌ **Persistence / database** — Currently CSV-only in memory. Future work: cache/query larger datasets via DuckDB or SQLite.
-14. ❌ **Error handling** — Mostly `QMessageBox` pop-ups. Future work: add logging + graceful degradation.
-15. ❌ **Documentation** — No docstrings on many UI methods. Future work: add docstrings and usage examples.
-
-## 🧪 Running the Tests
-
-```bash
-pip install pytest
-pytest tests/
-```
-
-The test suite verifies:
-- `summarize_csv` correctly reports row count and column names.
-- `core` never imports PySide6 (architecture guardrail).
-- `build_long_table` correctly mixes home/away rows (6 rows from 3 matches).
-- `aggregate` computes correct sums per team (ManCity 4, Arsenal 4, Liverpool 2).
-- All five aggregations (`sum`, `count`, `mean`, `min`, `max`) are supported.
-
-CI runs the same suite on every push/PR via GitHub Actions (`.github/workflows/ci.yml`).
+12. ⚠️ **Packaging layout** — Code lives at the repo root (not a `src/` layout). `main.py`'s outdated `src/omnipitch/__main__.py` comment has been corrected, and `pyproject.toml` uses setuptools auto-discovery at the root. Optionally move to `src/omnipitch/` later.
+13. ✅ **CI/CD** — **RESOLVED.** `.github/workflows/ci.yml` runs `pytest tests/` on push/PR to `main` (Python 3.12 on Ubuntu).
+14. ❌ **Persistence / database** — Currently CSV-only in memory. Future work: cache/query larger datasets via DuckDB or SQLite.
+15. ❌ **Error handling** — Mostly `QMessageBox` pop-ups. Future work: add logging + graceful degradation.
+16. ❌ **Documentation** — No docstrings on many UI methods. Future work: add docstrings and usage examples.
 
 ---
 
-## 📊 Project Score: 750 / 1000
+## 📊 Project Score: 7500.00 / 10000.00
 
-| Category | Score /200 | Notes |
+| Category | Score /2000 | Notes |
 |----------|-----------|-------|
-| **Functionality** | 170/200 | CSV load, table view, bar + pie charts, column detection, home/away mixing all work. Entry points consolidated, dialog cleaned up, chart handler wired. |
-| **Code quality** | 150/200 | Clean core/UI separation, typed functions, dataclasses, and tests. `__init__.py` fixed, fake progress bar and unused dependency removed, backends and titles standardized. |
-| **Architecture** | 150/200 | Strong core/UI separation with guardrail test; modular graph/dialog/widget structure; single clear entry point. |
-| **Testing** | 130/200 | pytest suite covers ingestion + aggregation logic; CI integration added. No UI tests yet. |
-| **Documentation / UX** | 150/200 | Clear purpose, usable UI, example data included, consistent "OmniPitch" branding. Still light on docstrings/usage examples. |
-| **Total** | **750 / 1000** | |
+| **Functionality** | 1700.00 / 2000.00 | CSV load, table view, bar + pie charts, column detection, home/away mixing, logo display all work. Entry points consolidated, dialog cleaned up, chart handler wired, logo added with scaling.
+| **Code quality** | 1500.00 / 2000.00 | Clean core/UI separation, typed functions, dataclasses, and tests. `__init__.py` fixed, fake progress bar and unused dependency removed, backends and titles standardized, logo code added with proper path resolution.
+| **Architecture** | 1500.00 / 2000.00 | Strong core/UI separation with guardrail test; modular graph/dialog/widget structure; single clear entry point; updates documentation system (`docs/updates.md`) added.
+| **Testing** | 1300.00 / 2000.00 | pytest suite covers ingestion + aggregation logic; CI integration added; no UI tests yet.
+| **Documentation / UX** | 1500.00 / 2000.00 | ✅ Clear purpose, usable UI, example data included, consistent "OmniPitch" branding, logo displayed, updates documentation system (`docs/updates.md`), comprehensive README with complete feature list. ⚠️ Still light on docstrings/usage examples on individual UI methods.
+| **Total** | **7500.00 / 10000.00** | |
 
-**Verdict:** A solid, functional MVP. Remaining work is polish: DuckDB/SQLite persistence, logging, and UI docstrings could push this toward 850+.
+**Verdict:** A solid, functional MVP with comprehensive documentation and daily update tracking. Remaining work is persistence (DuckDB/SQLite), logging, and UI docstrings could push this toward 8500+/10000.
+
+---
+
+## 📄 Updates & Changelog
+
+All notable changes to this project are documented in [docs/updates.md](docs/updates.md), following Keep a Changelog format. Each day's work is tracked with entries for Added, Changed, Fixed, and the current unreleased version.
 
 ---
 

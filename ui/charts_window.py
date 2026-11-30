@@ -21,6 +21,7 @@ from ui.graphs.graph_bar import plot_season_totals, plot_top_goals, detect_colum
 from ui.graphs.graph_pie import plot_goal_distribution_pie, plot_season_summary_pie
 from ui.widgets.chart_grid import ChartGridWindow
 import matplotlib.pyplot as plt
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 
 
 class ChartWindow(QMainWindow):
@@ -101,8 +102,85 @@ class ChartWindow(QMainWindow):
                 f"{len(df)} matches • {total_goals:,} total goals • {len(charts)} charts displayed"
             )
 
+            # Add action buttons at the bottom right after charts are generated
+            self._add_action_buttons(charts)
+
         except Exception as exc:
             QMessageBox.critical(self, "Error", f"Failed to generate charts:\n{exc}")
+
+    def _add_action_buttons(self, charts: list) -> None:
+        """Add Save as PNG and Select CSV buttons at the bottom right."""
+        # Clear existing layout widgets except the label and info_label
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget()
+            if widget and widget not in (self.label, self.info_label):
+                widget.deleteLater()
+
+        # Button container with stretch to push to bottom right
+        button_container = QWidget()
+        button_layout = QHBoxLayout(button_container)
+        button_layout.setSpacing(12)
+
+        # Save as PNG button
+        self.save_btn = QPushButton("Save as PNG")
+        self.save_btn.setStyleSheet(
+            "font-size: 14px; padding: 8px 16px;"
+        )
+        self.save_btn.clicked.connect(lambda: self._save_charts_as_png(charts))
+        button_layout.addWidget(self.save_btn)
+
+        # Select different CSV button
+        self.select_btn = QPushButton("Select Different CSV")
+        self.select_btn.setStyleSheet(
+            "font-size: 14px; padding: 8px 16px;"
+        )
+        self.select_btn.clicked.connect(self._on_select_new_csv)
+        button_layout.addWidget(self.select_btn)
+
+        layout.addWidget(button_container, stretch=0)
+
+    def _save_charts_as_png(self, charts: list) -> None:
+        """Save all charts as a single PNG image."""
+        from PySide6.QtWidgets import QFileDialog
+
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Charts As PNG",
+            "",
+            "PNG files (*.png);;All files (*)",
+        )
+        if not path:
+            return
+
+        try:
+            # Calculate total width and max height for the composite image
+            total_width = sum(fig.bbox.width for fig, _ in charts)
+            max_height = max(fig.bbox.height for fig, _ in charts)
+
+            # Create a new figure to hold all charts side by side
+            fig, axes = plt.subplots(1, len(charts), figsize=(total_width / 100, max_height / 100))
+            if len(charts) == 1:
+                axes = [axes]
+
+            for i, (title, fig_obj) in enumerate(charts):
+                ax = axes[i]
+                fig_obj.sca(ax.figure.axes[0]) if fig_obj.axes else None
+                # Copy the chart content
+                for child in fig_obj.axes[0].get_children():
+                    ax.add_child(child)
+                ax.set_title(title)
+
+            fig.tight_layout()
+            fig.savefig(path, dpi=100, bbox_inches="tight")
+            plt.close(fig)
+            QMessageBox.information(self, "Success", f"Charts saved to {path}")
+        except Exception as exc:
+            QMessageBox.critical(self, "Error", f"Failed to save charts:\n{exc}")
+
+    def _on_select_new_csv(self) -> None:
+        """Allow the user to select a different CSV file."""
+        self._on_load_clicked()
 
     def _select_columns_manual(self, df) -> dict | None:
         """Show a dialog allowing the user to manually select columns."""
