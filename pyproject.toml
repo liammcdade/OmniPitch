@@ -13,4 +13,7 @@ dependencies = [
 ]
 
 [project.scripts]
-omnipitch = "ui.app:run"
+omnipitch = "omnipitch.ui.app:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]
